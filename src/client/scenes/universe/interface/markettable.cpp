@@ -136,11 +136,6 @@ core::components::GoodEntity SelectableMarketInformationTable(core::Universe& un
             selected_value = good_entity;
         }
 
-        // if (universe.any_of<components::CapitalGood>(good_entity)) {
-        //     ImGui::TextFmtColored(ImColor(1.f, 1.f, 0.f), "{}", GetName(universe, good_entity));
-        // } else {
-        //     ImGui::TextFmt("{}", GetName(universe, good_entity));
-        // }
         if (ImGui::IsItemHovered()) {
             gui::EntityTooltip(universe, good_entity);
         }

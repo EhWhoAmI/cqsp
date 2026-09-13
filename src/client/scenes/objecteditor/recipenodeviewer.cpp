@@ -31,7 +31,6 @@ namespace components = core::components;
 namespace ed = ax::NodeEditor;
 
 void RecipeNodeViewer::Init() {
-    SPDLOG_INFO("logging");
     auto recipes = GetUniverse().view<components::Recipe>();
     for (auto&& [entity, recipe_comp] : recipes.each()) {
         // Then let's make a new node and we should also position them later
@@ -60,20 +59,23 @@ void RecipeNodeViewer::DoUI(int delta_time) {
     auto recipes = GetUniverse().view<components::Recipe>();
     ed::Begin("Recipe Node viewer");
     // This is for the output -> input map?
-    std::map<components::GoodEntity, std::vector<int>> input_map;
-    std::map<components::GoodEntity, std::vector<int>> output_map;
+    std::map<components::GoodEntity, std::vector<ed::PinId>> input_map;
+    std::map<components::GoodEntity, std::vector<ed::PinId>> output_map;
+    std::map<int, ed::NodeId> pin_to_node_map;
     std::map<int, int> level_map;
-    int unique_id = 0;
+    int unique_id = 1;
     for (auto&& [entity, recipe_comp] : recipes.each()) {
         // Then let's make a new node and we should also position them later
-        int node_id = unique_id++;
+        const ed::NodeId node_id = unique_id++;
         ed::BeginNode(node_id);
         ImGui::TextFmt("{}", GetUniverse().get<components::Name>(entity).name);
         // Get the other stuff
         ImGui::TextFmt("Workers: {}", recipe_comp.workers.GetSum());
         for (auto& [input, amount] : recipe_comp.input) {
-            input_map[input].push_back(unique_id);
-            ed::BeginPin(unique_id++, ed::PinKind::Input);
+            const ed::PinId pin_id = unique_id++;
+            input_map[input].push_back(pin_id.Get());
+            ed::BeginPin(pin_id, ed::PinKind::Input);
+            pin_to_node_map[pin_id.Get()] = node_id;
             ax::Drawing::Icon(ImVec2(16, 16), ax::Drawing::IconType::Diamond, true, ImColor(0, 0, 255, 255),
                               ImColor(32, 32, 32, 255));
             ImGui::SameLine();
@@ -93,14 +95,17 @@ void RecipeNodeViewer::DoUI(int delta_time) {
             if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
                 // Then we set that to true?
                 // Then something something we let go or something
-                SPDLOG_INFO("Dobule clicked!");
+                SPDLOG_INFO("Double clicked!");
             }
             ed::EndPin();
         }
 
         for (const auto [input, amount] : recipe_comp.capitalcost) {
-            input_map[input].push_back(unique_id);
-            ed::BeginPin(unique_id++, ed::PinKind::Input);
+            const ed::PinId pin_id = unique_id++;
+            input_map[input].push_back(pin_id);
+
+            ed::BeginPin(pin_id, ed::PinKind::Input);
+            pin_to_node_map[pin_id.Get()] = node_id;
             ax::Drawing::Icon(ImVec2(16, 16), ax::Drawing::IconType::RoundSquare, true, ImColor(0, 255, 0, 255),
                               ImColor(32, 32, 32, 255));
             ImGui::SameLine();
@@ -110,7 +115,9 @@ void RecipeNodeViewer::DoUI(int delta_time) {
         ImGui::SameLine();
 
         output_map[recipe_comp.output.entity].push_back(unique_id);
-        ed::BeginPin(unique_id++, ed::PinKind::Output);
+        const int output_id = unique_id++;
+        ed::BeginPin(output_id, ed::PinKind::Output);
+        pin_to_node_map[output_id] = node_id;
         ImGui::SameLine();
         ImGui::TextFmt("{} {}", core::util::GetName(GetUniverse(), recipe_comp.output.entity),
                        recipe_comp.output.amount);
@@ -133,7 +140,20 @@ void RecipeNodeViewer::DoUI(int delta_time) {
         // Otherwise let's go from a to b
         for (auto input_node : input_map[good]) {
             for (auto output_node : output_map[good]) {
-                ed::Link(unique_id++, input_node, output_node, ImVec4(1, 1, 1, 1));
+                ImVec4 line_color = ImVec4(1, 1, 1, 1);
+                const ed::NodeId hovered_node = ed::GetHoveredNode();
+                if (hovered_node.Get() != 0) {
+                    if (pin_to_node_map.contains(input_node.Get()) && hovered_node == pin_to_node_map[input_node.Get()]) {
+                        // Then then our link is uh the input?
+                        line_color = ImVec4(1, 0, 0, 1);
+                    }
+                    if (pin_to_node_map.contains(output_node.Get()) && hovered_node == pin_to_node_map[output_node.Get()]) {
+                        line_color = ImVec4(0, 1, 0, 1);
+                    }
+                }
+
+                const int id = unique_id++;
+                ed::Link(id, output_node, input_node, line_color);
             }
         }
     }
