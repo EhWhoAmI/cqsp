@@ -132,17 +132,6 @@ bool ProvinceLoader::LoadValue(const Hjson::Value& values, Node& node) {
         ParseIndustry(industry_hjson, node, identifier);
     }
 
-    //SPDLOG_INFO("Load Provinces");
-    if (!values["province"].empty()) {
-        if (universe.provinces[values["province"]] != universe.provinces.end()) {
-            Node country_node(universe, universe.provinces[values["province"]]);
-            // Now add self to province
-            country_node.get<components::Province>().cities.push_back(node);
-        } else {
-            SPDLOG_WARN("Province {} has province {}, but it's undefined", identifier, values["province"].to_string());
-        }
-    }
-
     auto& infrastructure = node.emplace<components::infrastructure::CityInfrastructure>();
     if (!values["transport"].empty()) {
         infrastructure.default_purchase_cost = values["transport"].to_double();
@@ -184,13 +173,13 @@ void ProvinceLoader::LoadInfrastructure(const Hjson::Value& value, const Node& n
             // Then construct a new plant or something
             entt::entity power_plant = universe.create();
             auto& recipe = universe.get<components::infrastructure::PowerPlantRecipe>(power_plant_type);
-            
+
             auto& power_plant_comp = universe.emplace<components::infrastructure::PowerPlant>(power_plant);
             power_plant_comp.maximum_production = recipe.maximum_production * size;
             infrastructure.power_plants.push_back(power_plant);
         }
     }
-    
+
     if (!value["power_grid"].empty()) {
         // Then set power grid
         infrastructure.power_grid = universe.infrastructure["grid:" + value["power_grid"].to_string()];
@@ -220,13 +209,19 @@ Node ProvinceLoader::GetPlanet(const std::string& planet_identifier, const std::
     return Node(universe, universe.planets[planet_identifier]);
 }
 
+/**
+ * Load industry from hjson
+ * @param industry_hjson input industry hjson
+ * @param node Containing province node
+ * @param identifier Province identifier
+ */
 void ProvinceLoader::ParseIndustry(const Hjson::Value& industry_hjson, Node& node, std::string_view identifier) {
     for (int i = 0; i < industry_hjson.size(); i++) {
         const Hjson::Value& ind_val = industry_hjson[i];
         auto recipe = ind_val["recipe"].to_string();
         auto size = ind_val["size"].to_double();
         if (universe.recipes.find(recipe) == universe.recipes.end()) {
-            SPDLOG_INFO("Recipe {} not found in city {}", recipe, identifier);
+            SPDLOG_INFO("Recipe {} not found in province {}", recipe, identifier);
             continue;
         }
 
@@ -254,6 +249,30 @@ void ProvinceLoader::ParseIndustry(const Hjson::Value& industry_hjson, Node& nod
 
         if (!ind_val["continuous_gains"].empty()) {
             size_comp.continuous_gains = ind_val["continuous_gains"].to_double();
+        }
+
+        // Get the zoning requirements of the factory
+        auto& construction_cost = rec_ent.get<components::ConstructionCost>();
+        // Add to the zoning cost?
+        // If we don't have a specification we just pick the first?
+        if (!construction_cost.zoning.empty()) {
+            const auto& zoning = construction_cost.zoning.front();
+            // Then add zoning to the province
+            auto& province = node.get<components::Province>();
+            bool has_zoned = false;
+            for (auto& zone : province.zoning) {
+                if (zone.first == zoning.first) {
+                    zone.second.filled += zoning.second * size;
+                    has_zoned = true;
+                    break;
+                }
+            }
+            if (!has_zoned) {
+                // Then add the zone or something.
+                province.zoning.emplace_back(
+                    zoning.first, components::ZoningAllocation {.allocated = static_cast<uint32_t>(zoning.second * size),
+                                                                .filled = static_cast<uint32_t>(zoning.second * size)});
+            }
         }
     }
 }

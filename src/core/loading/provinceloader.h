@@ -33,10 +33,11 @@ class ProvinceLoader : public HjsonLoader {
     const Hjson::Value& GetDefaultValues() override { return default_val; }
     bool LoadValue(const Hjson::Value& values, Node& node) override;
     void PostLoad(const Node& node) override;
-    void ParseIndustry(const Hjson::Value& industry_hjson, Node& node, std::string_view identifier);
 
- private:
+    private:
     Hjson::Value default_val;
+
+    void ParseIndustry(const Hjson::Value& industry_hjson, Node& node, std::string_view identifier);
     Node GetCountry(const std::string& country_identifier, const std::string& identifier);
     Node GetPlanet(const std::string& planet_identifier, const std::string& identifier);
 

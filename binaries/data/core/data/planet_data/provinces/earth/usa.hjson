@@ -272,9 +272,11 @@
             }
         ]
         zoning: {
-            undeveloped: 100000
-            high_density_residental: 5000
-            low_density_residental: 2000
+            undeveloped: 10000000
+            high_density_residential: 5000
+            low_density_residential: 2000
+            heavy_industrial: 25000
+            light_industrial: 10000
         }
         industry: [
             {

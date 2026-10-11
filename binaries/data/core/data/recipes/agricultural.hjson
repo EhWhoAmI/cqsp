@@ -22,6 +22,9 @@
       cost: {
         concrete: 2000000.0
       }
+      zoning: {
+        agricultural: 10
+      }
     }
     tags: [
       raw
@@ -48,6 +51,9 @@
       cost: {
         concrete: 2000000.0
       }
+      zoning: {
+        agricultural: 7
+      }
     }
     tags: [
       factory
@@ -73,6 +79,9 @@
       time: 4 weeks
       cost: {
         concrete: 2000000.0
+      }
+      zoning: {
+        agricultural: 20
       }
     }
     tags: [

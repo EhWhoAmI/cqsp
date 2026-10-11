@@ -143,11 +143,13 @@ void RecipeNodeViewer::DoUI(int delta_time) {
                 ImVec4 line_color = ImVec4(1, 1, 1, 1);
                 const ed::NodeId hovered_node = ed::GetHoveredNode();
                 if (hovered_node.Get() != 0) {
-                    if (pin_to_node_map.contains(input_node.Get()) && hovered_node == pin_to_node_map[input_node.Get()]) {
+                    if (pin_to_node_map.contains(input_node.Get()) &&
+                        hovered_node == pin_to_node_map[input_node.Get()]) {
                         // Then then our link is uh the input?
                         line_color = ImVec4(1, 0, 0, 1);
                     }
-                    if (pin_to_node_map.contains(output_node.Get()) && hovered_node == pin_to_node_map[output_node.Get()]) {
+                    if (pin_to_node_map.contains(output_node.Get()) &&
+                        hovered_node == pin_to_node_map[output_node.Get()]) {
                         line_color = ImVec4(0, 1, 0, 1);
                     }
                 }

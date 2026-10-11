@@ -1,18 +1,23 @@
 [
     {
         identifier: undeveloped
+        name: Undeveloped
     }
     {
         identifier: commercial
+        name: Commercial
     }
     {
         identifier: low_density_residental
+        name: Low density residential
     }
     {
-        identifier: high_density_residental
+        identifier: high_density_residential
+        name: High density residential
     }
     {
         identifier: light_industrial
+        name: Light Industrial
     }
     {
         identifier: heavy_industrial
@@ -28,5 +33,8 @@
     }
     {
         identifier: infrastructure
+    }
+    {
+        identifier: resource
     }
 ]
